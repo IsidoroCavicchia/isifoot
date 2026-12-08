@@ -1,0 +1,17 @@
+{
+  "name": "izi-foot",
+  "version": "0.1.0",
+  "description": "Jeu de football multijoueur navigateur (Canvas + WebSocket)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

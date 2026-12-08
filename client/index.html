@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Izi Foot</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="banner" class="banner hidden"></div>
+
+  <main id="app">
+    <!-- Accueil -->
+    <section id="view-home" class="view">
+      <h1 class="logo">IZI<span>FOOT</span></h1>
+
+      <div class="card">
+        <label for="nick">Pseudo</label>
+        <input id="nick" maxlength="16" autocomplete="off" placeholder="Ton pseudo">
+      </div>
+
+      <div class="home-grid">
+        <div class="card">
+          <h2>Créer une salle</h2>
+          <label for="room-name">Nom (optionnel)</label>
+          <input id="room-name" maxlength="24" autocomplete="off" placeholder="Ma salle">
+          <label for="room-duration">Durée du match</label>
+          <select id="room-duration">
+            <option value="1">1 minute</option>
+            <option value="3">3 minutes</option>
+            <option value="5" selected>5 minutes</option>
+            <option value="10">10 minutes</option>
+          </select>
+          <label class="check"><input type="checkbox" id="room-switch"> Changement d'équipe autorisé pendant le match</label>
+          <label class="check"><input type="checkbox" id="room-pass"> Passe obligatoire (buts verrouillés tant que 3 passes ne sont pas faites)</label>
+          <div class="picker" id="create-bonus-picker"></div>
+          <div class="picker" id="create-malade-picker"></div>
+          <button id="btn-create" class="btn primary">Créer</button>
+        </div>
+
+        <div class="card">
+          <h2>Rejoindre</h2>
+          <div class="row">
+            <input id="join-code" maxlength="5" autocomplete="off" placeholder="Code (ex : AB3K9)">
+            <button id="btn-join" class="btn primary">Rejoindre</button>
+          </div>
+          <h3>Salles disponibles <button id="btn-refresh" class="btn small" title="Rafraîchir">↻</button></h3>
+          <ul id="room-list" class="room-list"></ul>
+        </div>
+      </div>
+      <p id="home-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Lobby -->
+    <section id="view-lobby" class="view hidden">
+      <header class="lobby-head">
+        <div>
+          <h2 id="lobby-name"></h2>
+          <p class="muted">Code : <strong id="lobby-code" class="code"></strong> · <span id="lobby-duration"></span></p>
+        </div>
+        <button id="btn-leave-lobby" class="btn">Quitter</button>
+      </header>
+
+      <div class="teams">
+        <div class="team team-red">
+          <h3><span>Rouge</span><span id="count-red">0/11</span></h3>
+          <ul id="list-red"></ul>
+          <button id="join-red" class="btn team-btn">Rejoindre Rouge</button>
+        </div>
+        <div class="team team-blue">
+          <h3><span>Bleu</span><span id="count-blue">0/11</span></h3>
+          <ul id="list-blue"></ul>
+          <button id="join-blue" class="btn team-btn">Rejoindre Bleu</button>
+        </div>
+      </div>
+
+      <div class="card rules">
+        <h3>Règles du match <span id="rules-hint" class="muted"></span></h3>
+        <label class="check"><input type="checkbox" id="lobby-pass"> Passe obligatoire</label>
+        <div id="lobby-bonus-picker" class="picker"></div>
+        <div id="lobby-malade-picker" class="picker"></div>
+      </div>
+
+      <div class="lobby-foot">
+        <p id="lobby-info" class="muted"></p>
+        <button id="btn-start" class="btn primary">Démarrer le match</button>
+      </div>
+      <p class="muted help">Contrôles : WASD / ZQSD / flèches pour se déplacer · souris (ou Q / E) pour orienter · maintiens Espace ou clic pour charger le tir, relâche pour tirer.</p>
+    </section>
+
+    <!-- Match -->
+    <section id="view-game" class="view hidden">
+      <div id="hud">
+        <div class="hud-side">
+          <span id="hud-ping" class="chip">-- ms</span>
+          <span id="hud-code" class="chip code"></span>
+        </div>
+        <div class="hud-center">
+          <div class="hud-score">
+            <span class="hud-team red">ROUGE <small id="hud-red-count"></small></span>
+            <strong id="hud-red">0</strong>
+            <span>—</span>
+            <strong id="hud-blue">0</strong>
+            <span class="hud-team blue"><small id="hud-blue-count"></small> BLEU</span>
+          </div>
+          <div id="hud-time" class="hud-time">0:00</div>
+        </div>
+        <div class="hud-side right">
+          <button id="hud-join-red" class="btn small team-red-btn hidden">→ Rouge</button>
+          <button id="hud-join-blue" class="btn small team-blue-btn hidden">→ Bleu</button>
+          <button id="btn-leave-game" class="btn small">Quitter</button>
+        </div>
+      </div>
+
+      <div id="stage">
+        <canvas id="canvas"></canvas>
+        <div id="board" class="board">
+          <div id="scoreboard" class="scoreboard"></div>
+          <div id="pass-counter" class="pass-counter hidden"></div>
+        </div>
+        <div id="malade-flash" class="malade-flash hidden"></div>
+        <div id="malade-banner" class="malade-banner hidden"></div>
+        <div id="hud-fx" class="hud-fx"></div>
+        <div class="power" title="Maintiens Espace ou le clic pour charger le tir">
+          <div id="power-fill" class="power-fill"></div>
+        </div>
+        <div id="overlay" class="overlay hidden">
+          <div id="overlay-title" class="overlay-title"></div>
+          <div id="overlay-sub" class="overlay-sub"></div>
+          <div id="overlay-actions" class="overlay-actions hidden">
+            <button id="btn-replay" class="btn primary">Rejouer</button>
+            <button id="btn-lobby" class="btn">Retour au lobby</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
