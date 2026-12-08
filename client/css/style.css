@@ -18,6 +18,11 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+@supports (height: 100dvh) {
+  html, body { height: 100dvh; }
 }
 
 .hidden { display: none !important; }
@@ -213,7 +218,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent); }
 .overlay {
   position: absolute; inset: 0; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 12px; pointer-events: none;
-  text-shadow: 0 4px 20px #000a;
+  text-shadow: 0 4px 20px #000a; z-index: 6;
 }
 .overlay.dim { background: #0008; pointer-events: auto; }
 .overlay-title { font-size: clamp(2.5rem, 9vw, 6rem); font-weight: 900; }
@@ -230,3 +235,74 @@ input:focus, select:focus { outline: none; border-color: var(--accent); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 
 .banner { position: fixed; top: 0; left: 0; right: 0; background: #b8860b; color: #fff; text-align: center; padding: 6px; z-index: 20; font-weight: 600; }
+
+/* Tactile */
+.help-touch { display: none; }
+.touch-controls, .rotate-hint { display: none; }
+.view:not(#view-game) { overflow-y: auto; }
+#view-game, #stage { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+@media (pointer: coarse) {
+  .help-keys { display: none; }
+  .help-touch { display: block; }
+  .board { width: auto; }
+  .scoreboard { display: none; }
+  .power { bottom: auto; top: 8px; width: min(240px, 40%); }
+  .btn { min-height: 44px; }
+  .btn.small { min-height: 36px; }
+  .touch-controls { display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .touch-zone {
+    position: absolute; bottom: 0; top: 25%; width: 42%;
+    pointer-events: auto; touch-action: none;
+  }
+  .touch-zone.left { left: 0; }
+  .touch-zone.right { right: 0; }
+  .touch-label {
+    position: absolute; bottom: calc(24px + env(safe-area-inset-bottom)); font-size: 0.8rem; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; color: #fff5; pointer-events: none;
+  }
+  .touch-zone.left .touch-label { left: 40px; }
+  .touch-zone.right .touch-label { right: 40px; }
+  .stick {
+    position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px;
+    border-radius: 50%; border: 2px solid #fff4; background: #ffffff14; pointer-events: none;
+    opacity: 0; transition: opacity 0.1s;
+  }
+  .stick.active { opacity: 1; }
+  .stick.aim { border-color: #f1c40f88; background: #f1c40f18; }
+  .knob {
+    position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
+    background: #ffffffaa; transform: translate(-50%, -50%);
+  }
+  .stick.aim .knob { background: #f1c40fcc; }
+  .toasts { bottom: auto; top: 56px; left: 8px; }
+}
+
+@media (max-width: 720px) {
+  .view { padding: 12px; gap: 12px; }
+  .logo { font-size: 2.2rem; }
+  .teams { flex: none; }
+  .lobby-foot { flex-direction: column; align-items: stretch; }
+  .row { flex-wrap: wrap; }
+  .row input { flex: 1; min-width: 0; }
+}
+
+@media (max-height: 520px) {
+  #hud { padding: 4px 10px; gap: 8px; }
+  .hud-score { font-size: 0.95rem; gap: 8px; }
+  .hud-score strong { font-size: 1.4rem; }
+  .hud-time { font-size: 0.85rem; }
+  .malade-banner { top: 44px; font-size: 1rem; padding: 4px 12px; }
+  .overlay-sub { font-size: 1rem; }
+  .overlay-title { font-size: clamp(2rem, 14vh, 4rem); }
+  .hud-fx { left: 8px; bottom: auto; top: 8px; }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .rotate-hint {
+    display: block; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    z-index: 5; background: #000b; border: 1px solid #fff4; border-radius: 999px;
+    padding: 6px 14px; font-size: 0.85rem; white-space: nowrap; pointer-events: none;
+  }
+  .power { top: 44px; }
+}

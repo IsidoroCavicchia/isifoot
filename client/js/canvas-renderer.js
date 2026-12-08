@@ -90,9 +90,11 @@ export class Renderer {
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     // Colonne réservée à gauche pour le tableau des scores : le terrain n'y empiète pas.
-    const area = w - BOARD_COL;
+    // Sur écran tactile le tableau est masqué : on récupère toute la largeur.
+    const boardCol = window.matchMedia('(pointer: coarse)').matches ? 0 : BOARD_COL;
+    const area = w - boardCol;
     this.scale = Math.min(area / (W + 2 * (GOAL_DEPTH + MARGIN)), h / (H + 2 * MARGIN));
-    this.offX = BOARD_COL + (area - W * this.scale) / 2;
+    this.offX = boardCol + (area - W * this.scale) / 2;
     this.offY = (h - H * this.scale) / 2;
   }
 
