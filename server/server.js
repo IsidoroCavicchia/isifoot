@@ -60,6 +60,10 @@ const server = http.createServer((req, res) => {
     res.writeHead(405).end();
     return;
   }
+  if (req.url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
+    return;
+  }
   serveStatic(req, res);
 });
 
@@ -308,4 +312,11 @@ setInterval(() => {
 
 server.listen(PORT, () => {
   console.log(`Izi Foot : http://localhost:${PORT}`);
+});
+
+// Railway envoie SIGTERM à chaque redéploiement.
+process.on('SIGTERM', () => {
+  for (const ws of wss.clients) ws.close(1001, 'Redémarrage');
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
 });
