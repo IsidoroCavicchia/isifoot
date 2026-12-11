@@ -121,7 +121,7 @@ export class Renderer {
     this.drawBall(frame.ball);
     for (const fireball of frame.fb ?? []) this.drawFireball(fireball);
     if (frame.lk) this.drawLocks(frame.lk, frame.gw ?? [FIELD.GOAL_W, FIELD.GOAL_W]);
-    if (frame.ko) this.drawKickoff(frame.ko);
+    if (frame.ko) this.drawKickoff(frame.ko, frame.pa != null);
 
     if (fx.snowing) this.drawSnow(performance.now());
   }
@@ -149,7 +149,7 @@ export class Renderer {
   }
 
   /** Rond central du coup d'envoi (couleur de l'équipe qui le donne) et consigne de passe. */
-  drawKickoff(team) {
+  drawKickoff(team, mustPass) {
     const { ctx } = this;
     const color = COLORS[team];
     ctx.save();
@@ -165,7 +165,8 @@ export class Renderer {
     ctx.font = 'bold 22px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = color;
-    ctx.fillText(`COUP D'ENVOI ${team === 'red' ? 'ROUGE' : 'BLEU'} : passe obligatoire`, W / 2, H / 2 - KICKOFF.CIRCLE_R - 14);
+    const label = `COUP D'ENVOI ${team === 'red' ? 'ROUGE' : 'BLEU'}`;
+    ctx.fillText(mustPass ? `${label} : passe obligatoire` : label, W / 2, H / 2 - KICKOFF.CIRCLE_R - 14);
     ctx.restore();
   }
 

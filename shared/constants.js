@@ -70,7 +70,7 @@ export const BONUS = {
   BIG_GOAL_W: 320,
   TRANSFER_IMMUNITY_S: 1.5,
   FREEZE_S: 5,
-  TINY_S: 10,
+  TINY_S: [10, 15],
   TINY_MUL: 0.5,
   TINY_GRACE_S: 1,
   EJECT_SPEED: 1400,

@@ -107,7 +107,8 @@ function ballWalls(b, goals) {
   const r = b.r;
   const e = PHYS.BALL_WALL_E;
 
-  if (b.x < 0 || b.x > W) {
+  // Une cage verrouillée est fermée même si le ballon l'a franchie en un seul pas.
+  if ((b.x < 0 && !goals.left.locked) || (b.x > W && !goals.right.locked)) {
     // Le centre du ballon est dans la cage : couloir fermé par les montants et le fond.
     const g = b.x < 0 ? goals.left : goals.right;
     const top = g.top + r;
