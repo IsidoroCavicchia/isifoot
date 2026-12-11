@@ -167,12 +167,13 @@ export class Match {
     this.passes = { red: 0, blue: 0 };
     this.lastTouch = null;
     this.kickoffTeam = team;
-    if (members.length === 0 || this.config.mustPass !== true) return;
+    if (members.length === 0) return;
 
     const taker = members.reduce((best, b) => (
       Math.hypot(b.x - FIELD.W / 2, b.y - FIELD.H / 2) < Math.hypot(best.x - FIELD.W / 2, best.y - FIELD.H / 2) ? b : best
     ));
     this.kickoff = { team, taker: taker.id, t: 0 };
+    this.updateLocks();
   }
 
   /** Les adversaires ne peuvent pas entrer dans le rond central tant que la passe du coup d'envoi n'a pas eu lieu. */
@@ -200,6 +201,10 @@ export class Match {
     if (!this.kickoff) return;
     this.kickoff.t += dt;
     if (this.kickoff.t < KICKOFF.PASS_TIMEOUT_S) return;
+    if (this.config.mustPass !== true) {
+      this.kickoff = null;
+      return;
+    }
 
     const taker = this.bodies.get(this.kickoff.taker);
     const mates = this.list.filter((b) => b.team === this.kickoff.team && b !== taker);
@@ -223,7 +228,7 @@ export class Match {
   /** Comptage des passes : un toucher d'un coéquipier différent du dernier toucheur ; un toucher adverse remet à zéro. */
   recordTouch(body) {
     if (!body) return;
-    if (this.kickoff && body.id !== this.kickoff.taker) this.kickoff = null;
+    if (this.kickoff && (this.config.mustPass !== true || body.id !== this.kickoff.taker)) this.kickoff = null;
 
     const prev = this.bodies.get(this.lastTouch);
     this.lastTouch = body.id;
@@ -384,15 +389,16 @@ export class Match {
       if (!victim) continue;
 
       a.fx.shrinker = 0;
-      victim.fx.tiny = BONUS.TINY_S;
+      const dur = rand(BONUS.TINY_S[0], BONUS.TINY_S[1]);
+      victim.fx.tiny = dur;
       victim.tinyGrace = BONUS.TINY_GRACE_S;
       this.applyFx(a);
       this.applyFx(victim);
-      events.push({ type: 'shrink', fromId: a.id, toId: victim.id, dur: BONUS.TINY_S });
+      events.push({ type: 'shrink', fromId: a.id, toId: victim.id, dur });
     }
   }
 
-  // Un joueur miniaturisé qui touche un autre joueur est éjecté (l'effet prend fin).
+  // Un joueur miniaturisé qui touche un autre joueur est éjecté, mais reste minuscule jusqu'à la fin de l'effet.
   ejectTiny(events) {
     for (const a of this.list) {
       if (a.fx.tiny <= 0 || a.tinyGrace > 0) continue;
@@ -404,8 +410,7 @@ export class Match {
       const dx = a.x - other.x;
       const dy = a.y - other.y;
       const d = Math.hypot(dx, dy) || 1;
-      a.fx.tiny = 0;
-      this.applyFx(a);
+      a.tinyGrace = BONUS.TINY_GRACE_S;
       a.vx = (dx / d) * BONUS.EJECT_SPEED;
       a.vy = (dy / d) * BONUS.EJECT_SPEED;
       events.push({ type: 'eject', playerId: a.id, otherId: other.id });

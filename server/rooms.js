@@ -149,7 +149,6 @@ export class Room {
         if (from && to) this.broadcast({ t: 'event', msg: `${from.nick} miniaturise ${to.nick} !` });
       } else if (ev.type === 'eject') {
         const who = this.members.get(ev.playerId);
-        this.broadcast({ t: 'fx', id: ev.playerId, kind: 'tiny', dur: 0 });
         if (who) this.broadcast({ t: 'event', msg: `${who.nick} est éjecté !` });
       }
     }
