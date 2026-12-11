@@ -26,7 +26,8 @@ export function createInput({ canvas, toWorld, onChange }) {
   let kickMouse = false;
   let kickTouch = false;
   let runKey = false;
-  let runMouse = false; = { dx: 0, dy: 0 };
+  let runMouse = false;
+  const touchMove = { dx: 0, dy: 0 };
   let touchAim = null;
   let kickStart = 0;
   let enabled = false;
