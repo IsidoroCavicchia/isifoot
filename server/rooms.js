@@ -141,6 +141,16 @@ export class Room {
         this.broadcast({ t: 'fx', id: ev.fromId, kind: 'ice', dur: 0 });
         this.broadcast({ t: 'fx', id: ev.toId, kind: 'freeze', dur: ev.dur });
         if (from && to) this.broadcast({ t: 'event', msg: `${from.nick} gèle ${to.nick} !` });
+      } else if (ev.type === 'shrink') {
+        const from = this.members.get(ev.fromId);
+        const to = this.members.get(ev.toId);
+        this.broadcast({ t: 'fx', id: ev.fromId, kind: 'shrinker', dur: 0 });
+        this.broadcast({ t: 'fx', id: ev.toId, kind: 'tiny', dur: ev.dur });
+        if (from && to) this.broadcast({ t: 'event', msg: `${from.nick} miniaturise ${to.nick} !` });
+      } else if (ev.type === 'eject') {
+        const who = this.members.get(ev.playerId);
+        this.broadcast({ t: 'fx', id: ev.playerId, kind: 'tiny', dur: 0 });
+        if (who) this.broadcast({ t: 'event', msg: `${who.nick} est éjecté !` });
       }
     }
 

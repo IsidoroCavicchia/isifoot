@@ -305,7 +305,7 @@ export class Renderer {
   /** `aim` n'est fourni que pour le joueur local. */
   drawPlayer(p, info, aim) {
     const { ctx } = this;
-    const r = p.fx & FX_KINDS.grow.bit ? PLAYER_R * BONUS.GROW_MUL : PLAYER_R;
+    const r = PLAYER_R * (p.fx & FX_KINDS.grow.bit ? BONUS.GROW_MUL : 1) * (p.fx & FX_KINDS.tiny.bit ? BONUS.TINY_MUL : 1);
     const frozen = p.fx & FX_KINDS.freeze.bit;
     const angle = aim ? aim.angle : p.a ?? 0;
 
