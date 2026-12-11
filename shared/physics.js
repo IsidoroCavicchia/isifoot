@@ -33,7 +33,7 @@ export function setGoalWidth(goals, side, width) {
 export function createPlayerBody(id, x = 0, y = 0) {
   return {
     id, x, y, vx: 0, vy: 0, r: PLAYER_R, invMass: PHYS.PLAYER_INV_MASS,
-    dx: 0, dy: 0, run: false, inputSeq: 0, inputAt: 0, kick: false, kickCd: 0, accMul: 1, kickMul: 1,
+    dx: 0, dy: 0, run: false, kick: false, kickCd: 0, accMul: 1, kickMul: 1,
     angle: 0, charge: 0, shot: null, frozen: false, knock: false,
   };
 }
@@ -149,16 +149,6 @@ function movePlayer(p, dt, pDamp, carryMul) {
   const damp = len === 0 ? Math.min(pDamp, Math.pow(PHYS.PLAYER_STOP_DAMP, dt * 60)) : pDamp;
   p.vx = (p.vx + ix * acc) * damp;
   p.vy = (p.vy + iy * acc) * damp;
-}
-
-/** Déplacement d'un seul joueur (sans collisions joueur/ballon), identique à celui de `stepWorld` ; sert à la prédiction client. */
-export function stepPlayerSolo(p, dt, icy, carrying) {
-  if (p.frozen) { p.vx = 0; p.vy = 0; return; }
-  const pDamp = Math.pow(icy ? SNOW_DAMP.player : PHYS.PLAYER_DAMP, dt * 60);
-  movePlayer(p, dt, pDamp, carrying ? PHYS.CARRIER_SPEED_MUL : 1);
-  p.x += p.vx * dt;
-  p.y += p.vy * dt;
-  playerWalls(p);
 }
 
 /** Vrai si le ballon est au contact du joueur (conduite de balle). */
