@@ -33,7 +33,7 @@ export function setGoalWidth(goals, side, width) {
 export function createPlayerBody(id, x = 0, y = 0) {
   return {
     id, x, y, vx: 0, vy: 0, r: PLAYER_R, invMass: PHYS.PLAYER_INV_MASS,
-    dx: 0, dy: 0, kick: false, kickCd: 0, accMul: 1, kickMul: 1,
+    dx: 0, dy: 0, run: false, kick: false, kickCd: 0, accMul: 1, kickMul: 1,
     angle: 0, charge: 0, shot: null, frozen: false, knock: false,
   };
 }
@@ -145,9 +145,10 @@ function movePlayer(p, dt, pDamp, carryMul) {
   let iy = p.dy;
   const len = Math.hypot(ix, iy);
   if (len > 1) { ix /= len; iy /= len; }
-  const acc = PHYS.PLAYER_ACC * p.accMul * carryMul * dt;
-  p.vx = (p.vx + ix * acc) * pDamp;
-  p.vy = (p.vy + iy * acc) * pDamp;
+  const acc = PHYS.PLAYER_ACC * (p.run ? 1 : PHYS.WALK_MUL) * p.accMul * carryMul * dt;
+  const damp = len === 0 ? Math.min(pDamp, Math.pow(PHYS.PLAYER_STOP_DAMP, dt * 60)) : pDamp;
+  p.vx = (p.vx + ix * acc) * damp;
+  p.vy = (p.vy + iy * acc) * damp;
 }
 
 /** Vrai si le ballon est au contact du joueur (conduite de balle). */
