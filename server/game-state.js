@@ -70,6 +70,7 @@ export class Match {
     body.goals = 0;
     body.ownGoals = 0;
     body.bumpCd = 0;
+    body.tinyGrace = 0;
     this.bodies.set(id, body);
     this.list = [...this.bodies.values()];
     this.placeBody(body);
@@ -166,7 +167,7 @@ export class Match {
     this.passes = { red: 0, blue: 0 };
     this.lastTouch = null;
     this.kickoffTeam = team;
-    if (members.length === 0) return;
+    if (members.length === 0 || this.config.mustPass !== true) return;
 
     const taker = members.reduce((best, b) => (
       Math.hypot(b.x - FIELD.W / 2, b.y - FIELD.H / 2) < Math.hypot(best.x - FIELD.W / 2, best.y - FIELD.H / 2) ? b : best
@@ -252,6 +253,7 @@ export class Match {
     for (const b of this.list) {
       for (const kind of Object.keys(b.fx)) b.fx[kind] = 0;
       b.immune = 0;
+      b.tinyGrace = 0;
       b.shot = null;
       this.applyFx(b);
     }
@@ -264,13 +266,14 @@ export class Match {
   applyFx(body) {
     const { fx } = body;
     const grown = fx.grow > 0;
+    const scale = (grown ? BONUS.GROW_MUL : 1) * (fx.tiny > 0 ? BONUS.TINY_MUL : 1);
     body.accMul = (fx.speed > 0 ? BONUS.SPEED_MUL : 1) * (fx.slow > 0 ? BONUS.SLOW_MUL : 1);
     body.kickMul = (fx.power > 0 ? BONUS.KICK_MUL : 1) * (fx.powershot > 0 ? BONUS.POWERSHOT_MUL : 1);
-    body.r = PLAYER_R * (grown ? BONUS.GROW_MUL : 1);
+    body.r = PLAYER_R * scale;
     body.knock = grown;
     body.frozen = fx.freeze > 0;
     // Un joueur gelé est quasi infranchissable : il ne bouge plus et se laisse à peine pousser.
-    body.invMass = body.frozen ? 0.02 : PHYS.PLAYER_INV_MASS / (grown ? BONUS.GROW_MUL : 1);
+    body.invMass = body.frozen ? 0.02 : PHYS.PLAYER_INV_MASS / scale;
   }
 
   tickEffects(dt) {
@@ -283,6 +286,7 @@ export class Match {
         }
       }
       b.immune = Math.max(0, b.immune - dt);
+      b.tinyGrace = Math.max(0, b.tinyGrace - dt);
       b.bumpCd = Math.max(0, b.bumpCd - dt);
       if (changed) this.applyFx(b);
     }
@@ -367,6 +371,44 @@ export class Match {
       victim.fx.freeze = BONUS.FREEZE_S;
       this.applyFx(victim);
       events.push({ type: 'freeze', fromId: a.id, toId: victim.id, dur: BONUS.FREEZE_S });
+    }
+  }
+
+  // La miniaturisation est consommée au premier contact : la victime rétrécit pendant TINY_S.
+  transferShrink(events) {
+    for (const a of this.list) {
+      if (a.fx.shrinker <= 0) continue;
+      const victim = this.list.find(
+        (o) => o !== a && Math.hypot(o.x - a.x, o.y - a.y) <= o.r + a.r + 1,
+      );
+      if (!victim) continue;
+
+      a.fx.shrinker = 0;
+      victim.fx.tiny = BONUS.TINY_S;
+      victim.tinyGrace = BONUS.TINY_GRACE_S;
+      this.applyFx(a);
+      this.applyFx(victim);
+      events.push({ type: 'shrink', fromId: a.id, toId: victim.id, dur: BONUS.TINY_S });
+    }
+  }
+
+  // Un joueur miniaturisé qui touche un autre joueur est éjecté (l'effet prend fin).
+  ejectTiny(events) {
+    for (const a of this.list) {
+      if (a.fx.tiny <= 0 || a.tinyGrace > 0) continue;
+      const other = this.list.find(
+        (o) => o !== a && Math.hypot(o.x - a.x, o.y - a.y) <= o.r + a.r + 1,
+      );
+      if (!other) continue;
+
+      const dx = a.x - other.x;
+      const dy = a.y - other.y;
+      const d = Math.hypot(dx, dy) || 1;
+      a.fx.tiny = 0;
+      this.applyFx(a);
+      a.vx = (dx / d) * BONUS.EJECT_SPEED;
+      a.vy = (dy / d) * BONUS.EJECT_SPEED;
+      events.push({ type: 'eject', playerId: a.id, otherId: other.id });
     }
   }
 
@@ -507,6 +549,8 @@ export class Match {
         this.pickupBonuses(events);
         this.transferWeight(events);
         this.transferIce(events);
+        this.transferShrink(events);
+        this.ejectTiny(events);
         this.spawnBonuses(dt);
         this.tickMalade(dt, events);
         this.timeLeft -= dt;
