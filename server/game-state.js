@@ -88,7 +88,7 @@ export class Match {
     this.placeBody(body);
   }
 
-  setInput(id, dx, dy, kick, angle) {
+  setInput(id, dx, dy, kick, angle, run = false) {
     const body = this.bodies.get(id);
     if (!body) return;
     // Relâchement de la barre d'espace : tir avec la charge accumulée si la balle est à portée,
@@ -98,7 +98,7 @@ export class Match {
       else this.bump(id);
     }
     if (body.kick !== kick) body.charge = 0;
-    body.dx = dx; body.dy = dy; body.kick = kick;
+    body.dx = dx; body.dy = dy; body.kick = kick; body.run = run;
     if (angle !== null) body.angle = angle;
   }
 

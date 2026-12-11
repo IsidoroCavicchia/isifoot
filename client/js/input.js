@@ -25,12 +25,13 @@ export function createInput({ canvas, toWorld, onChange }) {
   let kickKey = false;
   let kickMouse = false;
   let kickTouch = false;
-  const touchMove = { dx: 0, dy: 0 };
+  let runKey = false;
+  let runMouse = false; = { dx: 0, dy: 0 };
   let touchAim = null;
   let kickStart = 0;
   let enabled = false;
   let angle = 0;
-  let sent = { dx: 0, dy: 0, kick: false, angle: 0 };
+  let sent = { dx: 0, dy: 0, kick: false, run: false, angle: 0 };
   let sentAt = 0;
   let lastTick = performance.now();
 
@@ -46,12 +47,13 @@ export function createInput({ canvas, toWorld, onChange }) {
     const now = performance.now();
     const { dx, dy } = moveVector();
     const kick = kickKey || kickMouse || kickTouch;
-    const discrete = dx !== sent.dx || dy !== sent.dy || kick !== sent.kick;
+    const run = runKey || runMouse || !!(touchMove.dx || touchMove.dy);
+    const discrete = dx !== sent.dx || dy !== sent.dy || kick !== sent.kick || run !== sent.run;
     const angleChanged = Math.abs(angle - sent.angle) > 0.03;
     if (!discrete && !(angleChanged && now - sentAt >= ANGLE_SEND_MS) && !force) return;
-    sent = { dx, dy, kick, angle };
+    sent = { dx, dy, kick, run, angle };
     sentAt = now;
-    onChange({ dx, dy, kick, a: angle });
+    onChange({ dx, dy, kick, run, a: angle });
   }
 
   function setKick(source, value) {
@@ -133,6 +135,8 @@ export function createInput({ canvas, toWorld, onChange }) {
     turn.right = false;
     kickKey = false;
     kickMouse = false;
+    runKey = false;
+    runMouse = false;
     releaseMove();
     releaseAim();
     kickTouch = false;
@@ -145,6 +149,7 @@ export function createInput({ canvas, toWorld, onChange }) {
   window.addEventListener('keydown', (e) => {
     if (!enabled) return;
     if (e.code === 'Space') { e.preventDefault(); setKick('key', true); return; }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { runKey = true; flush(); return; }
     if (e.code === 'KeyQ') { turn.left = true; mouse.at = -Infinity; return; }
     if (e.code === 'KeyE') { turn.right = true; mouse.at = -Infinity; return; }
     if (!MOVE_KEYS[e.code]) return;
@@ -155,6 +160,7 @@ export function createInput({ canvas, toWorld, onChange }) {
 
   window.addEventListener('keyup', (e) => {
     if (e.code === 'Space') { setKick('key', false); return; }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { runKey = false; flush(); return; }
     if (e.code === 'KeyQ') { turn.left = false; return; }
     if (e.code === 'KeyE') { turn.right = false; return; }
     if (!MOVE_KEYS[e.code]) return;
@@ -167,14 +173,19 @@ export function createInput({ canvas, toWorld, onChange }) {
     mouse.y = e.clientY;
     mouse.at = performance.now();
   });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {
-    if (!enabled || e.button !== 0) return;
+    if (!enabled) return;
+    if (e.button === 2) { runMouse = true; flush(); return; }
+    if (e.button !== 0) return;
     mouse.x = e.clientX;
     mouse.y = e.clientY;
     mouse.at = performance.now();
     setKick('mouse', true);
   });
-  window.addEventListener('mouseup', () => setKick('mouse', false));
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 2) { runMouse = false; flush(); } else if (e.button === 0) setKick('mouse', false);
+  });
   window.addEventListener('blur', reset);
 
   return {

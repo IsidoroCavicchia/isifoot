@@ -19,6 +19,10 @@ export const GOAL_PAUSE_S = 2.5;
 export const PHYS = {
   PLAYER_ACC: 1000,
   PLAYER_DAMP: 0.96,
+  // Frottement quand aucune direction n'est tenue : arrêt plus rapide.
+  PLAYER_STOP_DAMP: 0.88,
+  // Accélération à la marche (sans Shift / clic droit) ; en course elle vaut 1 (vitesse d'avant).
+  WALK_MUL: 0.7,
   BALL_DAMP: 0.98,
   BALL_MAX_SPEED: 1300,
   KICK_MIN: 300,
