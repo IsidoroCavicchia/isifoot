@@ -239,6 +239,8 @@ export function renderOverlay(overlay) {
   o.classList.toggle('hidden', !overlay);
   if (!overlay) return;
   o.classList.toggle('dim', Boolean(overlay.dim));
+  o.classList.toggle('goal', Boolean(overlay.goal));
+  o.style.setProperty('--goal-color', overlay.color ?? '#fff');
   $('overlay-title').textContent = overlay.title;
   $('overlay-title').style.color = overlay.color ?? '#fff';
   $('overlay-sub').textContent = overlay.sub ?? '';

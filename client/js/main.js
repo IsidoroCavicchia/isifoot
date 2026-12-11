@@ -138,7 +138,7 @@ net.on('fx', (m) => {
 net.on('goal', (m) => {
   const name = m.team === 'red' ? 'ROUGE' : 'BLEU';
   const sub = m.scorer ? (m.own ? `Contre son camp (${m.scorer})` : m.scorer) : '';
-  state.goalOverlay = { title: `BUT ${name} !`, sub, color: m.team === 'red' ? '#e74c3c' : '#3498db' };
+  state.goalOverlay = { title: `BUT ${name} !`, sub, color: m.team === 'red' ? '#e74c3c' : '#3498db', goal: true };
   updateOverlay();
 });
 
