@@ -34,7 +34,7 @@ export function createPlayerBody(id, x = 0, y = 0) {
   return {
     id, x, y, vx: 0, vy: 0, r: PLAYER_R, invMass: PHYS.PLAYER_INV_MASS,
     dx: 0, dy: 0, run: false, kick: false, kickCd: 0, accMul: 1, kickMul: 1,
-    angle: 0, charge: 0, shot: null, frozen: false, knock: false,
+    angle: 0, charge: 0, shot: null, frozen: false, knock: false, noBall: 0,
   };
 }
 
@@ -154,7 +154,7 @@ function movePlayer(p, dt, pDamp, carryMul) {
 
 /** Vrai si le ballon est au contact du joueur (conduite de balle). */
 function isCarrying(p, ball) {
-  return !p.frozen && Math.hypot(ball.x - p.x, ball.y - p.y) <= p.r + ball.r + PHYS.DRIBBLE_RANGE;
+  return !p.frozen && p.noBall <= 0 && Math.hypot(ball.x - p.x, ball.y - p.y) <= p.r + ball.r + PHYS.DRIBBLE_RANGE;
 }
 
 /** Vrai si la balle est à portée de tir, devant le joueur (sans tenir compte du cooldown). */
@@ -173,7 +173,7 @@ export function canKick(p, ball) {
 function tryKick(p, ball) {
   const power = p.shot;
   p.shot = null;
-  if (power === null || p.kickCd > 0 || !canKick(p, ball)) return false;
+  if (power === null || p.noBall > 0 || p.kickCd > 0 || !canKick(p, ball)) return false;
 
   const fx = Math.cos(p.angle);
   const fy = Math.sin(p.angle);
@@ -187,7 +187,7 @@ function tryKick(p, ball) {
 // Le ballon reste collé devant le joueur, dans le sens de sa course (ou de sa direction s'il est arrêté).
 // Si le ballon est derrière lui, il est contourné sur le côté pour repasser devant.
 function dribble(p, ball, dt) {
-  if (p.frozen || p.kickCd > 0.1) return;
+  if (p.frozen || p.noBall > 0 || p.kickCd > 0.1) return;
   const dx = ball.x - p.x;
   const dy = ball.y - p.y;
   const touch = p.r + ball.r;
@@ -230,6 +230,7 @@ export function stepWorld(players, ball, dt, goals, icy = false) {
 
   for (const p of players) {
     p.kickCd = Math.max(0, p.kickCd - dt);
+    p.noBall = Math.max(0, p.noBall - dt);
     if (p.frozen) {
       p.vx = 0; p.vy = 0; p.shot = null; p.charge = 0;
       continue;
@@ -259,7 +260,7 @@ export function stepWorld(players, ball, dt, goals, icy = false) {
   for (const p of players) playerWalls(p);
 
   for (const p of players) {
-    if (collideCircles(p, ball, PHYS.PLAYER_BALL_E)) touched = p;
+    if (collideCircles(p, ball, PHYS.PLAYER_BALL_E) && p.noBall <= 0) touched = p;
   }
   for (const p of players) dribble(p, ball, dt);
   for (const post of goals.posts) collideCircles(post, ball, PHYS.POST_E);

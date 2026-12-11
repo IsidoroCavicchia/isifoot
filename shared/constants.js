@@ -74,6 +74,14 @@ export const BONUS = {
   TINY_MUL: 0.5,
   TINY_GRACE_S: 1,
   EJECT_SPEED: 1400,
+  EJECT_NOBALL_S: 1, // un joueur éjecté ne peut ni conduire ni frapper le ballon pendant ce délai
+};
+
+// Gant de boxe : projectile lancé dans la direction de visée, éjecte le premier joueur touché.
+export const GLOVE = {
+  SPEED: 800,
+  R: 14,
+  TTL_S: 1,
 };
 
 // Effets portés par un joueur ; `bit` sert à les transmettre dans les snapshots.
@@ -88,6 +96,7 @@ export const FX_KINDS = {
   powershot: { bit: 128, icon: '💥', label: 'Powershot' },
   shrinker: { bit: 256, icon: '🤏', label: 'Miniaturisation prête' },
   tiny: { bit: 512, icon: '🐜', label: 'Miniaturisé' },
+  glove: { bit: 1024, icon: '🥊', label: 'Gant de boxe' },
 };
 
 // `fx` : effet appliqué au joueur (null = effet sur le but adverse) ; `dur` : durée [min, max] en secondes.
@@ -101,6 +110,7 @@ export const BONUS_TYPES = {
   ghost: { fx: 'ghost', icon: '👻', name: 'Fantôme', color: '#b2bec3', dur: [10, 10] },
   powershot: { fx: 'powershot', icon: '💥', name: 'Powershot', color: '#8e44ad', dur: [12, 15] },
   shrink: { fx: 'shrinker', icon: '🤏', name: 'Miniaturisation', color: '#1abc9c', dur: [10, 15] },
+  glove: { fx: 'glove', icon: '🥊', name: 'Gant de boxe', color: '#c0392b', dur: [15, 20] },
 };
 
 // Bonus de malade : événements globaux rares (affectent tout le terrain), choisis à la création de salle.

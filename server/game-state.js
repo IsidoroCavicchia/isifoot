@@ -3,7 +3,7 @@ import {
 } from '../shared/physics.js';
 import {
   FIELD, COUNTDOWN_S, GOAL_PAUSE_S, PLAYER_R, PHYS, BONUS, BONUS_TYPES, FX_KINDS, MALADE, BUMP,
-  TEAMS, KICKOFF, PASS_LOCK,
+  TEAMS, KICKOFF, PASS_LOCK, GLOVE,
 } from '../shared/constants.js';
 
 const rand = (min, max) => min + Math.random() * (max - min);
@@ -32,6 +32,10 @@ export class Match {
     this.nextFireId = 1;
     this.snowLeft = 0;
     this.passes = { red: 0, blue: 0 };
+    this.chain = { red: 0, blue: 0 }; // passes consécutives non plafonnées (mode passes cumulées)
+    this.gloves = [];
+    this.nextGloveId = 1;
+    this.pending = []; // événements déclenchés hors de update() (ex. lancer de gant)
     this.kickoff = null; // { team, taker, t } tant que la passe du coup d'envoi n'a pas eu lieu
     this.kickoffTeam = 'red';
     this.nextKickoff = null;
@@ -96,6 +100,7 @@ export class Match {
     // sinon bump (même touche).
     if (body.kick && !kick && this.state === 'playing') {
       if (canKick(body, this.ball)) body.shot = body.charge;
+      else if (body.fx.glove > 0 && !body.frozen) this.launchGlove(body);
       else this.bump(id);
     }
     if (body.kick !== kick) body.charge = 0;
@@ -131,6 +136,7 @@ export class Match {
       b.x = x; b.y = y; b.vx = 0; b.vy = 0; b.kickCd = 0;
     }
     this.lastTouch = null;
+    this.gloves = [];
   }
 
   start() {
@@ -154,6 +160,7 @@ export class Match {
     this.planMalade();
     this.kickoff = null;
     this.passes = { red: 0, blue: 0 };
+    this.chain = { red: 0, blue: 0 };
   }
 
   /** Coup d'envoi : seule l'équipe `team` le donne, le plus proche joueur du centre prend le ballon. */
@@ -165,6 +172,7 @@ export class Match {
     }
     this.kickoff = null;
     this.passes = { red: 0, blue: 0 };
+    this.chain = { red: 0, blue: 0 };
     this.lastTouch = null;
     this.kickoffTeam = team;
     if (members.length === 0) return;
@@ -221,6 +229,7 @@ export class Match {
       this.ball.vy = (dy / d) * KICKOFF.AUTO_PASS_SPEED;
       this.lastTouch = receiver.id;
       this.passes[this.kickoff.team] = Math.min(PASS_LOCK.PASSES, this.passes[this.kickoff.team] + 1);
+      this.chain[this.kickoff.team]++;
     }
     this.kickoff = null;
   }
@@ -235,9 +244,12 @@ export class Match {
     if (!prev || prev.id === body.id) return;
     if (prev.team === body.team) {
       this.passes[body.team] = Math.min(PASS_LOCK.PASSES, this.passes[body.team] + 1);
+      this.chain[body.team]++;
     } else {
       this.passes.red = 0;
       this.passes.blue = 0;
+      this.chain.red = 0;
+      this.chain.blue = 0;
     }
   }
 
@@ -409,12 +421,55 @@ export class Match {
 
       const dx = a.x - other.x;
       const dy = a.y - other.y;
-      const d = Math.hypot(dx, dy) || 1;
       a.tinyGrace = BONUS.TINY_GRACE_S;
-      a.vx = (dx / d) * BONUS.EJECT_SPEED;
-      a.vy = (dy / d) * BONUS.EJECT_SPEED;
+      this.ejectBody(a, dx, dy);
       events.push({ type: 'eject', playerId: a.id, otherId: other.id });
     }
+  }
+
+  /** Éjection : projette le joueur dans la direction (dx, dy) et lui fait perdre le ballon. */
+  ejectBody(body, dx, dy) {
+    const d = Math.hypot(dx, dy) || 1;
+    body.vx = (dx / d) * BONUS.EJECT_SPEED;
+    body.vy = (dy / d) * BONUS.EJECT_SPEED;
+    body.noBall = BONUS.EJECT_NOBALL_S;
+    body.shot = null;
+  }
+
+  launchGlove(body) {
+    body.fx.glove = 0;
+    this.applyFx(body);
+    const dx = Math.cos(body.angle);
+    const dy = Math.sin(body.angle);
+    const off = body.r + GLOVE.R + 2;
+    this.gloves.push({
+      id: this.nextGloveId++,
+      owner: body.id,
+      x: body.x + dx * off,
+      y: body.y + dy * off,
+      vx: dx * GLOVE.SPEED,
+      vy: dy * GLOVE.SPEED,
+      ttl: GLOVE.TTL_S,
+    });
+    this.pending.push({ type: 'glove', playerId: body.id });
+  }
+
+  // Un gant qui touche un joueur (autre que son lanceur) l'éjecte puis disparaît.
+  moveGloves(dt, events) {
+    const remaining = [];
+    for (const g of this.gloves) {
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+      g.ttl -= dt;
+      const hit = this.list.find((o) => o.id !== g.owner && Math.hypot(o.x - g.x, o.y - g.y) < o.r + GLOVE.R);
+      if (hit) {
+        this.ejectBody(hit, g.vx, g.vy);
+        events.push({ type: 'eject', playerId: hit.id, otherId: g.owner, glove: true });
+        continue;
+      }
+      if (g.ttl > 0 && g.x > 0 && g.x < FIELD.W && g.y > 0 && g.y < FIELD.H) remaining.push(g);
+    }
+    this.gloves = remaining;
   }
 
   // Planifie un événement de malade tiré au sort toutes les 30 à 40 s (temps de jeu écoulé).
@@ -508,7 +563,10 @@ export class Match {
   }
 
   recordGoal(team, events) {
-    this.score[team]++;
+    const bonus = this.config.passBonus === true ? this.chain[team] : 0;
+    this.score[team] += 1 + bonus;
+    this.chain = { red: 0, blue: 0 };
+    this.gloves = [];
     const scorer = this.bodies.get(this.lastTouch);
     const own = scorer ? scorer.team !== team : false;
     if (scorer) {
@@ -519,7 +577,7 @@ export class Match {
     this.nextKickoff = team === 'red' ? 'blue' : 'red';
     this.state = 'goal';
     this.timer = GOAL_PAUSE_S;
-    events.push({ type: 'goal', team, scorerId: this.lastTouch, own });
+    events.push({ type: 'goal', team, scorerId: this.lastTouch, own, bonus });
   }
 
   hasHidden() {
@@ -534,7 +592,7 @@ export class Match {
 
   /** Avance la partie ; retourne la liste des événements survenus. */
   update(dt) {
-    const events = [];
+    const events = this.pending.splice(0);
 
     if (this.state === 'starting') {
       this.timer -= dt;
@@ -556,6 +614,7 @@ export class Match {
         this.transferIce(events);
         this.transferShrink(events);
         this.ejectTiny(events);
+        this.moveGloves(dt * PHYS.TIME_SCALE, events);
         this.spawnBonuses(dt);
         this.tickMalade(dt, events);
         this.timeLeft -= dt;
@@ -599,7 +658,9 @@ export class Match {
         this.goals.right.bottom - this.goals.right.top,
       ],
       fb: this.fireballs.map((fb) => [fb.id, Math.round(fb.x), Math.round(fb.y), fb.r]),
+      gl: this.gloves.map((g) => [g.id, Math.round(g.x), Math.round(g.y), Math.round(Math.atan2(g.vy, g.vx) * 100) / 100]),
       pa: this.config.mustPass ? [this.passes.red, this.passes.blue] : null,
+      pc: this.config.passBonus ? [this.chain.red, this.chain.blue] : null,
       lk: [this.goals.left.locked, this.goals.right.locked],
       ko: this.kickoff ? this.kickoff.team : null,
     };

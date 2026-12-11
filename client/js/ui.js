@@ -99,6 +99,12 @@ export function renderLobby(room, myId, onConfig) {
   passBox.onchange = () => onConfig({
     bonuses: room.config.bonuses, malade: room.config.malade, mustPass: passBox.checked,
   });
+  const chainBox = $('lobby-passbonus');
+  chainBox.checked = room.config.passBonus === true;
+  chainBox.disabled = !isHost;
+  chainBox.onchange = () => onConfig({
+    bonuses: room.config.bonuses, malade: room.config.malade, passBonus: chainBox.checked,
+  });
 
   for (const t of ['red', 'blue']) {
     fillTeam($(`list-${t}`), room.teams[t], room.hostId, myId);
@@ -169,13 +175,17 @@ export function renderScoreboard(entries, roster) {
   }
 }
 
-/** pa = [rouge, bleu] passes en cours (null si l'option est désactivée). */
-export function renderPassCounter(pa, mustPass) {
+/** pa = [rouge, bleu] passes en cours (null si l'option est désactivée) ; pc = passes cumulées [rouge, bleu] (ou null). */
+export function renderPassCounter(pa, mustPass, pc = null) {
   const box = $('pass-counter');
-  box.classList.toggle('hidden', !mustPass || !pa);
-  if (!mustPass || !pa) return;
-  const max = PASS_LOCK.PASSES;
-  const text = `Passes : ROUGE ${Math.min(pa[0], max)}/${max} · BLEU ${Math.min(pa[1], max)}/${max}`;
+  const parts = [];
+  if (mustPass && pa) {
+    const max = PASS_LOCK.PASSES;
+    parts.push(`Passes : ROUGE ${Math.min(pa[0], max)}/${max} · BLEU ${Math.min(pa[1], max)}/${max}`);
+  }
+  if (pc) parts.push(`Cumul : ROUGE +${pc[0]} · BLEU +${pc[1]}`);
+  box.classList.toggle('hidden', parts.length === 0);
+  const text = parts.join(' — ');
   if (box.textContent !== text) box.textContent = text;
 }
 
