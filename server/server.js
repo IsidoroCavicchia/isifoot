@@ -1,6 +1,8 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 
@@ -29,6 +31,9 @@ const MIME = {
 
 // ---------- Serveur HTTP statique ----------
 
+// Fichiers statiques gardés en mémoire (contenu, version gzip, ETag) : plus de lecture disque par requête.
+const fileCache = new Map();
+
 async function serveStatic(req, res) {
   try {
     let pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -43,13 +48,38 @@ async function serveStatic(req, res) {
       res.writeHead(403).end('Forbidden');
       return;
     }
-    const data = await readFile(file);
-    res.writeHead(200, {
-      'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream',
+    let entry = fileCache.get(file);
+    if (!entry) {
+      const data = await readFile(file);
+      const ext = path.extname(file);
+      const compressible = ext in MIME && ext !== '.png' && ext !== '.ico';
+      entry = {
+        data,
+        gzip: compressible && data.length > 512 ? gzipSync(data) : null,
+        etag: `"${createHash('sha1').update(data).digest('base64url')}"`,
+        type: MIME[ext] ?? 'application/octet-stream',
+      };
+      fileCache.set(file, entry);
+    }
+    const headers = {
+      'Content-Type': entry.type,
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'no-cache',
-    });
-    res.end(data);
+      ETag: entry.etag,
+      Vary: 'Accept-Encoding',
+    };
+    if (req.headers['if-none-match'] === entry.etag) {
+      res.writeHead(304, headers).end();
+      return;
+    }
+    let body = entry.data;
+    if (entry.gzip && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
+      body = entry.gzip;
+      headers['Content-Encoding'] = 'gzip';
+    }
+    headers['Content-Length'] = body.length;
+    res.writeHead(200, headers);
+    res.end(req.method === 'HEAD' ? undefined : body);
   } catch {
     res.writeHead(404).end('Not found');
   }
