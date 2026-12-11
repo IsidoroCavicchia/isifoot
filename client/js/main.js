@@ -82,7 +82,9 @@ function updateOverlay() {
   const snap = view.latest;
   if (!snap || !state.room || state.screen !== 'game') return;
 
-  if (snap.st === 'playing') state.goalOverlay = null;
+  // Le message 'goal' précède le premier snapshot en état 'goal' : on n'efface l'overlay qu'une fois cet état vu.
+  if (snap.st === 'goal' && state.goalOverlay) state.goalOverlay.seen = true;
+  if (snap.st === 'playing' && state.goalOverlay?.seen) state.goalOverlay = null;
 
   if (snap.st === 'starting') {
     ui.renderOverlay({ title: String(Math.max(1, Math.ceil(snap.ct))), sub: 'Prépare-toi !' });
