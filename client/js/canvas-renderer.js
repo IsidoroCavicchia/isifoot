@@ -1,5 +1,5 @@
 import {
-  FIELD, PLAYER_R, BALL_R, POST_R, BONUS, BONUS_TYPES, FX_KINDS, KICKOFF,
+  FIELD, PLAYER_R, BALL_R, POST_R, BONUS, BONUS_TYPES, FX_KINDS, KICKOFF, GLOVE,
 } from '../shared/constants.js';
 
 const COLORS = { red: '#e74c3c', blue: '#3498db' };
@@ -120,10 +120,28 @@ export class Renderer {
     }
     this.drawBall(frame.ball);
     for (const fireball of frame.fb ?? []) this.drawFireball(fireball);
+    for (const glove of frame.gl ?? []) this.drawGlove(glove[1], glove[2], glove[3]);
     if (frame.lk) this.drawLocks(frame.lk, frame.gw ?? [FIELD.GOAL_W, FIELD.GOAL_W]);
     if (frame.ko) this.drawKickoff(frame.ko, frame.pa != null);
 
     if (fx.snowing) this.drawSnow(performance.now());
+  }
+
+  drawGlove(x, y, angle) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = '#c0392b';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, GLOVE.R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-GLOVE.R - 4, -GLOVE.R * 0.5, 6, GLOVE.R);
+    ctx.restore();
   }
 
   drawFireball([, x, y, r]) {
@@ -374,6 +392,8 @@ export class Renderer {
     }
     ctx.restore();
 
+    if (p.fx & FX_KINDS.glove.bit) this.drawHeldGlove(p, r, angle);
+
     if (aim && !frozen) this.drawAimArrow(p, r, angle, aim.charge);
 
     const icons = Object.values(FX_KINDS).filter((k) => p.fx & k.bit).map((k) => k.icon).join('');
@@ -386,6 +406,12 @@ export class Renderer {
     ctx.strokeText(label, p.x, p.y - r - 4);
     ctx.fillStyle = '#fff';
     ctx.fillText(label, p.x, p.y - r - 4);
+  }
+
+  // Gant tenu devant le joueur, dans la direction de visée.
+  drawHeldGlove(p, r, angle) {
+    const d = r + GLOVE.R * 0.6;
+    this.drawGlove(p.x + Math.cos(angle) * d, p.y + Math.sin(angle) * d, angle);
   }
 
   // Flèche de tir : plus longue et plus rouge quand la charge augmente.

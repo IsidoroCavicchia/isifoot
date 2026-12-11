@@ -147,7 +147,7 @@ const handlers = {
     const bonuses = pickKinds(m.bonuses, BONUS_TYPES);
     const malade = pickKinds(m.malade, MALADE_TYPES);
     const room = registry.create(name, {
-      durationS, switchInMatch: m.switchInMatch === true, mustPass: m.mustPass === true, bonuses, malade,
+      durationS, switchInMatch: m.switchInMatch === true, mustPass: m.mustPass === true, passBonus: m.passBonus === true, bonuses, malade,
     });
     if (!room) return error(client, 'Trop de salles ouvertes, réessaie plus tard.');
     joinRoom(client, room);
@@ -218,6 +218,7 @@ const handlers = {
     room.config.bonuses = pickKinds(m.bonuses, BONUS_TYPES);
     room.config.malade = pickKinds(m.malade, MALADE_TYPES);
     if (typeof m.mustPass === 'boolean') room.config.mustPass = m.mustPass;
+    if (typeof m.passBonus === 'boolean') room.config.passBonus = m.passBonus;
     room.broadcastInfo();
   },
 

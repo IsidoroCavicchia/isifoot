@@ -126,7 +126,7 @@ net.on('state', (m) => {
     m.s.p.map(([id, , , , , , goals, ownGoals]) => ({ id, goals, ownGoals })),
     state.roster,
   );
-  ui.renderPassCounter(m.s.pa, state.room?.config.mustPass === true);
+  ui.renderPassCounter(m.s.pa, state.room?.config.mustPass === true, m.s.pc);
   updateOverlay();
 });
 
@@ -139,7 +139,8 @@ net.on('fx', (m) => {
 
 net.on('goal', (m) => {
   const name = m.team === 'red' ? 'ROUGE' : 'BLEU';
-  const sub = m.scorer ? (m.own ? `Contre son camp (${m.scorer})` : m.scorer) : '';
+  const who = m.scorer ? (m.own ? `Contre son camp (${m.scorer})` : m.scorer) : '';
+  const sub = m.bonus > 0 ? `${who ? `${who} · ` : ''}+${m.bonus} pour les passes` : who;
   state.goalOverlay = { title: `BUT ${name} !`, sub, color: m.team === 'red' ? '#e74c3c' : '#3498db', goal: true };
   updateOverlay();
 });
@@ -208,6 +209,7 @@ $('btn-create').addEventListener('click', () => {
     bonuses: state.createSel.bonuses,
     malade: state.createSel.malade,
     mustPass: $('room-pass').checked,
+    passBonus: $('room-passbonus').checked,
   });
 });
 

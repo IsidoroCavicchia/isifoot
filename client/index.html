@@ -36,6 +36,7 @@
           </select>
           <label class="check"><input type="checkbox" id="room-switch"> Changement d'équipe autorisé pendant le match</label>
           <label class="check"><input type="checkbox" id="room-pass"> Passe obligatoire (buts verrouillés tant que 3 passes ne sont pas faites)</label>
+          <label class="check"><input type="checkbox" id="room-passbonus"> Passes cumulées (chaque passe = +1 point sur le prochain but)</label>
           <div class="picker" id="create-bonus-picker"></div>
           <div class="picker" id="create-malade-picker"></div>
           <button id="btn-create" class="btn primary">Créer</button>
@@ -80,6 +81,7 @@
       <div class="card rules">
         <h3>Règles du match <span id="rules-hint" class="muted"></span></h3>
         <label class="check"><input type="checkbox" id="lobby-pass"> Passe obligatoire</label>
+        <label class="check"><input type="checkbox" id="lobby-passbonus"> Passes cumulées (chaque passe = +1 point sur le prochain but)</label>
         <div id="lobby-bonus-picker" class="picker"></div>
         <div id="lobby-malade-picker" class="picker"></div>
       </div>

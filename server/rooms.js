@@ -72,6 +72,7 @@ export class Room {
         durationS: this.config.durationS,
         switchInMatch: this.config.switchInMatch,
         mustPass: this.config.mustPass,
+        passBonus: this.config.passBonus,
         bonuses: this.config.bonuses,
         malade: this.config.malade,
       },
@@ -118,6 +119,7 @@ export class Room {
           team: ev.team,
           scorer: scorer ? scorer.nick : null,
           own: ev.own,
+          bonus: ev.bonus,
         });
       } else if (ev.type === 'malade') {
         this.broadcast({ t: 'malade', ...ev });
@@ -149,7 +151,11 @@ export class Room {
         if (from && to) this.broadcast({ t: 'event', msg: `${from.nick} miniaturise ${to.nick} !` });
       } else if (ev.type === 'eject') {
         const who = this.members.get(ev.playerId);
-        if (who) this.broadcast({ t: 'event', msg: `${who.nick} est éjecté !` });
+        const owner = ev.glove ? this.members.get(ev.otherId) : null;
+        if (who && owner) this.broadcast({ t: 'event', msg: `${owner.nick} éjecte ${who.nick} d'un coup de gant !` });
+        else if (who) this.broadcast({ t: 'event', msg: `${who.nick} est éjecté !` });
+      } else if (ev.type === 'glove') {
+        this.broadcast({ t: 'fx', id: ev.playerId, kind: 'glove', dur: 0 });
       }
     }
 
