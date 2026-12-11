@@ -226,7 +226,7 @@ const handlers = {
     if (!room) return;
     const clamp = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
     const angle = typeof m.a === 'number' && Number.isFinite(m.a) ? Math.atan2(Math.sin(m.a), Math.cos(m.a)) : null;
-    room.match.setInput(client.id, clamp(m.dx), clamp(m.dy), m.kick === true, angle, m.run === true, Number.isSafeInteger(m.seq) ? m.seq : 0);
+    room.match.setInput(client.id, clamp(m.dx), clamp(m.dy), m.kick === true, angle, m.run === true);
   },
 };
 

@@ -1,6 +1,6 @@
 // Tampon de snapshots serveur + interpolation (rendu légèrement dans le passé).
-const INTERP_DELAY_MS = 100;
-const MAX_BUFFER = 12;
+const INTERP_DELAY_MS = 60;
+const MAX_BUFFER = 24;
 
 export class GameView {
   constructor() {

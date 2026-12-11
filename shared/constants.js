@@ -10,7 +10,7 @@ export const TEAMS = ['red', 'blue'];
 export const MAX_PER_TEAM = 11;
 
 export const TICK_RATE = 60;
-export const SNAPSHOT_RATE = 30;
+export const SNAPSHOT_RATE = 60;
 
 export const COUNTDOWN_S = 3;
 export const GOAL_PAUSE_S = 2.5;

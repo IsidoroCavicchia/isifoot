@@ -88,11 +88,9 @@ export class Match {
     this.placeBody(body);
   }
 
-  setInput(id, dx, dy, kick, angle, run = false, seq = 0) {
+  setInput(id, dx, dy, kick, angle, run = false) {
     const body = this.bodies.get(id);
     if (!body) return;
-    body.inputSeq = seq;
-    body.inputAt = performance.now();
     // Relâchement de la barre d'espace : tir avec la charge accumulée si la balle est à portée,
     // sinon bump (même touche).
     if (body.kick && !kick && this.state === 'playing') {
@@ -535,7 +533,6 @@ export class Match {
   snapshot(forTeam = null) {
     const r1 = (n) => Math.round(n * 10) / 10;
     const visible = (b) => !forTeam || b.fx.ghost <= 0 || b.team === forTeam;
-    const now = performance.now();
     return {
       st: this.state,
       tl: r1(this.timeLeft),
@@ -546,8 +543,6 @@ export class Match {
       p: this.list.filter(visible).map((b) => [
         b.id, r1(b.x), r1(b.y), b.kickCd > 0.2 ? 1 : 0, fxMask(b.fx), Math.round(b.angle * 100) / 100,
         b.goals, b.ownGoals,
-        // Vitesse, n° du dernier input reçu et ancienneté (ms) de cet input : servent à la réconciliation client.
-        Math.round(b.vx), Math.round(b.vy), b.inputSeq, Math.min(2000, Math.round(now - b.inputAt)),
       ]),
       bo: this.bonuses.map((bonus) => [bonus.id, bonus.type, Math.round(bonus.x), Math.round(bonus.y)]),
       gw: [
