@@ -2,6 +2,7 @@ import { Network } from './network.js';
 import { GameView } from './game.js';
 import { Renderer } from './canvas-renderer.js';
 import { createInput } from './input.js';
+import { Prediction } from './prediction.js';
 import * as ui from './ui.js';
 import { FX_KINDS, BONUS_TYPES, MALADE_TYPES } from '../shared/constants.js';
 
@@ -10,10 +11,11 @@ const { $ } = ui;
 const net = new Network();
 const view = new GameView();
 const renderer = new Renderer($('canvas'));
+const prediction = new Prediction();
 const input = createInput({
   canvas: $('canvas'),
   toWorld: (x, y) => renderer.toWorld(x, y),
-  onChange: (s) => net.send({ t: 'input', ...s }),
+  onChange: (s) => net.send({ t: 'input', ...s, seq: prediction.input(s.dx, s.dy, s.run === true) }),
 });
 
 const state = {
@@ -34,6 +36,7 @@ function setScreen(name) {
   ui.showView(name);
   input.setEnabled(name === 'game');
   view.reset();
+  prediction.reset();
   state.goalOverlay = null;
   state.aimReady = false;
   state.fx.clear();
@@ -118,6 +121,7 @@ net.on('error', (m) => {
 });
 
 net.on('state', (m) => {
+  prediction.onSnapshot(m.s, state.id, performance.now());
   view.push(m.s);
   if (state.room) ui.renderHud(state.room, state.id, m.s);
   ui.renderScoreboard(
@@ -241,7 +245,10 @@ function frame() {
 
   const now = performance.now();
   const sample = view.sample();
+  prediction.step(now);
   const me = sample?.players.find((p) => p.id === state.id);
+  const predicted = me && prediction.position();
+  if (predicted) { me.x = predicted.x; me.y = predicted.y; }
   if (me && !state.aimReady) {
     input.setAngle(me.a ?? 0);
     state.aimReady = true;
