@@ -56,6 +56,15 @@ export class GameView {
     };
   }
 
+  /** Vitesse du ballon (px par snapshot) estimée sur les deux derniers snapshots, ou null. */
+  ballVelocity() {
+    const n = this.buffer.length;
+    if (n < 2) return null;
+    const a = this.buffer[n - 2].snap.b;
+    const b = this.buffer[n - 1].snap.b;
+    return { vx: b[0] - a[0], vy: b[1] - a[1] };
+  }
+
   frame(snap) {
     return {
       ball: snap.b,
