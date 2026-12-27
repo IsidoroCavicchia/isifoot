@@ -4,7 +4,7 @@ import { Prediction } from './prediction.js';
 import { Renderer } from './canvas-renderer.js';
 import { createInput } from './input.js';
 import * as ui from './ui.js';
-import { FX_KINDS, BONUS_TYPES, MALADE_TYPES } from '../shared/constants.js';
+import { FX_KINDS, BONUS_TYPES, MALADE_TYPES, PLAYER_R, BALL_R, TICK_RATE } from '../shared/constants.js';
 
 const { $ } = ui;
 
@@ -243,6 +243,30 @@ setInterval(() => {
   if (state.screen === 'home' && net.connected) net.send({ t: 'listRooms' });
 }, 3000);
 
+// Le joueur local est affiché « dans le futur » alors que le ballon vient du passé :
+// on avance le ballon de ~RTT/2 puis on le sort du joueur pour éviter qu'il ne le traverse.
+function alignBall(sample, me, r) {
+  const v = view.ballVelocity();
+  const ahead = Math.min(100, (net.rtt ?? 0) / 2) + 60;
+  let [bx, by] = sample.ball;
+  if (v) {
+    const ticks = (ahead / 1000) * TICK_RATE;
+    bx += v.vx * ticks;
+    by += v.vy * ticks;
+  }
+  const min = r + BALL_R;
+  const dx = bx - me.x;
+  const dy = by - me.y;
+  const d = Math.hypot(dx, dy);
+  if (d < min) {
+    const nx = d > 0.001 ? dx / d : 1;
+    const ny = d > 0.001 ? dy / d : 0;
+    bx = me.x + nx * min;
+    by = me.y + ny * min;
+  }
+  sample.ball = [bx, by];
+}
+
 function frame() {
   requestAnimationFrame(frame);
   if (state.screen !== 'game') return;
@@ -251,7 +275,10 @@ function frame() {
   const sample = view.sample();
   const me = sample?.players.find((p) => p.id === state.id);
   const predicted = prediction.update(now, view.latest, input.move, me);
-  if (me && predicted) { me.x = predicted.x; me.y = predicted.y; }
+  if (me && predicted) {
+    me.x = predicted.x; me.y = predicted.y;
+    alignBall(sample, predicted, prediction.body?.r ?? PLAYER_R);
+  }
   if (me && !state.aimReady) {
     input.setAngle(me.a ?? 0);
     state.aimReady = true;
