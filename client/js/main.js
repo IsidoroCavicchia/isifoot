@@ -4,7 +4,7 @@ import { Prediction } from './prediction.js';
 import { Renderer } from './canvas-renderer.js';
 import { createInput } from './input.js';
 import * as ui from './ui.js';
-import { FX_KINDS, BONUS_TYPES, MALADE_TYPES, PLAYER_R, BALL_R, TICK_RATE } from '../shared/constants.js';
+import { FX_KINDS, BONUS_TYPES, MALADE_TYPES, PHYS, PLAYER_R, BALL_R, TICK_RATE } from '../shared/constants.js';
 
 const { $ } = ui;
 
@@ -245,11 +245,16 @@ setInterval(() => {
 
 // Le joueur local est affiché « dans le futur » alors que le ballon vient du passé :
 // on avance le ballon de ~RTT/2 puis on le sort du joueur pour éviter qu'il ne le traverse.
-function alignBall(sample, me, r) {
+function alignBall(sample, me, r, served) {
   const v = view.ballVelocity();
   const ahead = Math.min(100, (net.rtt ?? 0) / 2) + 60;
   let [bx, by] = sample.ball;
-  if (v) {
+  const carried = Math.hypot(bx - served.x, by - served.y) <= r + BALL_R + PHYS.DRIBBLE_RANGE + 8;
+  if (carried) {
+    // En conduite, la balle garde sa position relative au joueur (extrapoler la ferait s'éloigner).
+    bx = me.x + (bx - served.x);
+    by = me.y + (by - served.y);
+  } else if (v) {
     const ticks = (ahead / 1000) * TICK_RATE;
     bx += v.vx * ticks;
     by += v.vy * ticks;
@@ -276,8 +281,9 @@ function frame() {
   const me = sample?.players.find((p) => p.id === state.id);
   const predicted = prediction.update(now, view.latest, input.move, me);
   if (me && predicted) {
+    const served = { x: me.x, y: me.y };
     me.x = predicted.x; me.y = predicted.y;
-    alignBall(sample, predicted, prediction.body?.r ?? PLAYER_R);
+    alignBall(sample, predicted, prediction.body?.r ?? PLAYER_R, served);
   }
   if (me && !state.aimReady) {
     input.setAngle(me.a ?? 0);
