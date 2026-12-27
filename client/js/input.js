@@ -204,6 +204,12 @@ export function createInput({ canvas, toWorld, onChange }) {
       return angle;
     },
 
+    /** Dernière entrée de déplacement (pour la prédiction locale). */
+    get move() {
+      const { dx, dy } = moveVector();
+      return { dx, dy, run: runKey || runMouse || !!(touchMove.dx || touchMove.dy) };
+    },
+
     /** Charge du tir en cours, de 0 à 1. */
     charge(now = performance.now()) {
       return kickKey || kickMouse || kickTouch ? Math.min(1, (now - kickStart) / (PHYS.CHARGE_TIME * 1000)) : 0;
