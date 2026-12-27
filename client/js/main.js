@@ -4,7 +4,7 @@ import { Prediction } from './prediction.js';
 import { Renderer } from './canvas-renderer.js';
 import { createInput } from './input.js';
 import * as ui from './ui.js';
-import { FX_KINDS, BONUS_TYPES, MALADE_TYPES } from '../shared/constants.js';
+import { FX_KINDS, BONUS_TYPES, MALADE_TYPES, PHYS, PLAYER_R, BALL_R } from '../shared/constants.js';
 
 const { $ } = ui;
 
@@ -251,7 +251,17 @@ function frame() {
   const sample = view.sample();
   const me = sample?.players.find((p) => p.id === state.id);
   const predicted = prediction.update(now, view.latest, input.move, me);
-  if (me && predicted) { me.x = predicted.x; me.y = predicted.y; }
+  if (me && predicted) {
+    // Le ballon conduit suit le joueur prédit, sinon il semble traîner derrière lui.
+    const dist = Math.hypot(sample.ball[0] - me.x, sample.ball[1] - me.y);
+    const reach = PLAYER_R + BALL_R + PHYS.DRIBBLE_RANGE;
+    const w = Math.max(0, Math.min(1, (reach + 20 - dist) / 20));
+    if (w > 0) {
+      sample.ball = [sample.ball[0] + (predicted.x - me.x) * w, sample.ball[1] + (predicted.y - me.y) * w];
+    }
+    me.x = predicted.x;
+    me.y = predicted.y;
+  }
   if (me && !state.aimReady) {
     input.setAngle(me.a ?? 0);
     state.aimReady = true;
