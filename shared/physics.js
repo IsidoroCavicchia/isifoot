@@ -219,6 +219,17 @@ function dribble(p, ball, dt) {
   ball.vy += ay * dt;
 }
 
+/** Mouvement d'un seul joueur (sans collisions avec les autres) : sert à la prédiction côté client. */
+export function stepPlayerAlone(p, ball, dt, icy = false) {
+  if (p.frozen) { p.vx = 0; p.vy = 0; return; }
+  const pDamp = Math.pow(icy ? SNOW_DAMP.player : PHYS.PLAYER_DAMP, dt * 60);
+  const carryMul = isCarrying(p, ball) ? PHYS.CARRIER_SPEED_MUL : 1;
+  movePlayer(p, dt, pDamp, carryMul);
+  p.x += p.vx * dt;
+  p.y += p.vy * dt;
+  playerWalls(p);
+}
+
 /**
  * Avance la simulation de `dt` secondes.
  * `icy` : terrain enneigé (frottements réduits). Retourne le dernier joueur ayant touché le ballon pendant ce pas (ou null).
